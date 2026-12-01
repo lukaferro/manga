@@ -5,6 +5,7 @@ import Navbar from "@/components/Navbar";
 import ThemeScript from "@/components/ThemeScript";
 import { SessionProvider } from "@/components/SessionProvider";
 import { getAppUrl } from "@/lib/auth";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 
 const zenMaruGothic = Zen_Maru_Gothic({
   variable: "--font-sans",
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Navbar />
           {children}
         </SessionProvider>
+        <SpeedInsights />
       </body>
     </html>
   );
