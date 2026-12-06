@@ -26,8 +26,9 @@ export const revalidate = 604800;
 
 /**
  * No title is prerendered at build time: AniList rate limits (as low as
- * 30 requests/min) make a cold build fail. An empty list still enables ISR,
- * so each title is rendered on its first visit and cached like a static page.
+ * 30 requests/min) make a cold build fail. `dynamicParams` remains `true`
+ * (the default) because `false` would 404 every title when `generateStaticParams`
+ * is empty; each title is rendered on its first visit and cached via ISR.
  */
 export async function generateStaticParams(): Promise<{ id: string }[]> {
   return [];
@@ -70,13 +71,14 @@ export async function generateMetadata({
     const plainDesc = media.description
       ? media.description.replace(/<[^>]*>?/gm, "").slice(0, 160)
       : "Discover anime and manga on Manga & Anime.";
+    const cover = media.coverImage.extraLarge ?? media.coverImage.large;
     return {
       title: `${title} | Manga & Anime`,
       description: plainDesc,
-      // The share image comes from opengraph-image.tsx in this segment
       openGraph: {
         title,
         description: plainDesc,
+        ...(cover ? { images: [cover] } : {}),
       },
     };
   } catch {
@@ -110,9 +112,9 @@ export default async function MediaDetailPage({ params }: DetailPageProps) {
     .map((node) => node.mediaRecommendation)
     .filter((rec): rec is NonNullable<typeof rec> => Boolean(rec && isValidEntityId(rec.id)));
 
-  const relatedEdges = (media.relations?.edges ?? []).filter(
-    (edge) => Boolean(edge.node && isValidEntityId(edge.node.id)),
-  );
+  const relatedEdges = (media.relations?.edges ?? [])
+    .filter((edge) => Boolean(edge.node && isValidEntityId(edge.node.id)))
+    .slice(0, 12);
 
   return (
     <main className={styles.page}>
@@ -401,11 +403,9 @@ export default async function MediaDetailPage({ params }: DetailPageProps) {
                               </p>
                               <p className={styles.vaRole}>Japanese</p>
                             </div>
-                            {va.image?.medium ?? va.image?.large ? (
+                            {va.image?.medium ? (
                               <Image
-                                src={
-                                  va.image.medium ?? va.image.large ?? ""
-                                }
+                                src={va.image.medium}
                                 alt={va.name?.full ?? "Voice Actor"}
                                 width={58}
                                 height={72}

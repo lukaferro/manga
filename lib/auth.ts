@@ -4,10 +4,8 @@ export interface AniListUser {
   id: number;
   name: string;
   avatar: {
-    large: string | null;
     medium: string | null;
   } | null;
-  bannerImage: string | null;
 }
 
 export const TOKEN_COOKIE = "anilist_token";
@@ -100,10 +98,8 @@ const VIEWER_QUERY = `
       id
       name
       avatar {
-        large
         medium
       }
-      bannerImage
     }
   }
 `;

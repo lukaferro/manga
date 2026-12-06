@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { AniListAuthError, anilistAuthFetch, getAniListToken } from "@/lib/auth";
+import { parseEntityId } from "@/lib/entity-id";
 import type { MediaListEntry } from "@/lib/types";
 
 // Scores are always exchanged on a 0-100 scale, independent of the
@@ -70,9 +71,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ entry: null, authenticated: false });
   }
 
-  const mediaId = toInt(request.nextUrl.searchParams.get("mediaId"));
+  const mediaId = parseEntityId(request.nextUrl.searchParams.get("mediaId"));
   if (!mediaId) {
-    return NextResponse.json({ error: "Missing mediaId" }, { status: 400 });
+    return NextResponse.json({ error: "Invalid mediaId" }, { status: 400 });
   }
 
   try {
@@ -97,9 +98,9 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const mediaId = toInt(body.mediaId);
+    const mediaId = parseEntityId(body.mediaId);
     if (!mediaId) {
-      return NextResponse.json({ error: "Missing mediaId" }, { status: 400 });
+      return NextResponse.json({ error: "Invalid mediaId" }, { status: 400 });
     }
 
     const score = toInt(body.score);
@@ -130,9 +131,9 @@ export async function DELETE(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const id = toInt(body.id);
+    const id = parseEntityId(body.id);
     if (!id) {
-      return NextResponse.json({ error: "Missing id" }, { status: 400 });
+      return NextResponse.json({ error: "Invalid id" }, { status: 400 });
     }
 
     const data = await anilistAuthFetch<{ DeleteMediaListEntry: { deleted: boolean } }>(

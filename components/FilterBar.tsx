@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useState, useTransition } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import ActiveFilterChips from "@/components/browse/ActiveFilterChips";
 import SearchField from "@/components/browse/SearchField";
 import CustomSelect from "@/components/CustomSelect";
@@ -40,13 +40,11 @@ const TYPE_OPTIONS = [
 ];
 
 interface FilterBarProps {
-  initialGenres: string[];
+  genres: readonly string[];
 }
 
-export default function FilterBar({ initialGenres }: FilterBarProps) {
-  const router = useRouter();
+export default function FilterBar({ genres }: FilterBarProps) {
   const searchParams = useSearchParams();
-  const [isPending, startTransition] = useTransition();
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [years] = useState(yearOptions);
 
@@ -62,11 +60,9 @@ export default function FilterBar({ initialGenres }: FilterBarProps) {
       // Results restart from the first page whenever filters change
       params.delete("page");
       const qs = params.toString();
-      startTransition(() => {
-        router.push(qs ? `/browse?${qs}` : "/browse", { scroll: false });
-      });
+      window.history.pushState(null, "", qs ? `/browse?${qs}` : "/browse");
     },
-    [router, searchParams],
+    [searchParams],
   );
 
   function handleTypeChange(newType: string) {
@@ -87,7 +83,7 @@ export default function FilterBar({ initialGenres }: FilterBarProps) {
   ).length;
 
   return (
-    <div className={styles.filterContainer} aria-busy={isPending}>
+    <div className={styles.filterContainer}>
       <div className={styles.primaryRow}>
         <SearchField
           key={filters.search ?? ""}
@@ -120,7 +116,7 @@ export default function FilterBar({ initialGenres }: FilterBarProps) {
               value={filters.genre ?? ""}
               options={[
                 { value: "", label: "All Genres" },
-                ...initialGenres.map((g) => ({ value: g, label: g })),
+                ...genres.map((g) => ({ value: g, label: g })),
               ]}
               onChange={(genre) => updateParams({ genre })}
               searchable
@@ -229,11 +225,9 @@ export default function FilterBar({ initialGenres }: FilterBarProps) {
       <ActiveFilterChips
         filters={filters}
         onRemove={(key) => updateParams({ [key]: undefined })}
-        onClearAll={() =>
-          startTransition(() => {
-            router.push("/browse", { scroll: false });
-          })
-        }
+        onClearAll={() => {
+          window.history.pushState(null, "", "/browse");
+        }}
       />
     </div>
   );

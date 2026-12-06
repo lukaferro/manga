@@ -127,7 +127,7 @@ export default function ScheduleView({ items }: { items: AiringScheduleItem[] })
             if (!href) return null;
             const status = listStatus.get(item.media.id);
             const aired = item.airingAt <= now;
-            const cover = item.media.coverImage.large ?? item.media.coverImage.medium;
+            const cover = item.media.coverImage.large;
             return (
               <Fragment key={item.id}>
                 {dayIndex === 0 && i === firstUpcoming && i > 0 && (

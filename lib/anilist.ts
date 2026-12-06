@@ -2,10 +2,8 @@ import { cache } from "react";
 import { isValidEntityId, parseEntityId } from "./entity-id";
 import type {
   Character,
-  GenresResponse,
+  MediaCardData,
   MediaDetailResponse,
-  MediaListParams,
-  MediaListResponse,
   MediaSeason,
   MediaType,
   Staff,
@@ -13,17 +11,6 @@ import type {
 
 const ANILIST_URL = "https://graphql.anilist.co";
 const MAX_RATE_LIMIT_RETRIES = 4;
-
-/** Conservative ISR / Data Cache TTLs (seconds) to stay well within Vercel Free limits */
-export const HOME_REVALIDATE = 21_600; // 6 hours
-export const SCHEDULE_REVALIDATE = 21_600; // 6 hours
-export const MEDIA_REVALIDATE = 604_800; // 7 days
-export const STATIC_ENTITY_REVALIDATE = 2_592_000; // 30 days (characters, staff, genres)
-
-export interface FetchCacheOptions {
-  revalidate?: number;
-  cache?: RequestCache;
-}
 
 export class AniListError extends Error {
   status: number;
@@ -35,13 +22,16 @@ export class AniListError extends Error {
   }
 }
 
+/**
+ * Plain POST to AniList with no `cache` or `next.revalidate` options:
+ * page-level ISR already caches the rendered output, so fetch-level Data Cache
+ * entries would duplicate Vercel ISR/runtime cache writes.
+ */
 export async function anilistFetch<T>(
   query: string,
   variables: Record<string, unknown> = {},
-  options: FetchCacheOptions = {},
 ): Promise<T> {
-  const { cache: cacheMode, revalidate } = options;
-  const fetchInit: RequestInit & { next?: { revalidate: number } } = {
+  const fetchInit: RequestInit = {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -49,12 +39,6 @@ export async function anilistFetch<T>(
     },
     body: JSON.stringify({ query, variables }),
   };
-
-  if (cacheMode === "no-store") {
-    fetchInit.cache = "no-store";
-  } else {
-    fetchInit.next = { revalidate: revalidate ?? HOME_REVALIDATE };
-  }
 
   const request = () => fetch(ANILIST_URL, fetchInit);
 
@@ -77,111 +61,90 @@ export async function anilistFetch<T>(
   return json.data as T;
 }
 
-export const MEDIA_FIELDS = `
+const CARD_FIELDS = `
   id
+  type
   title {
     romaji
     english
     native
   }
-  type
-  format
-  status
-  description(asHtml: true)
   coverImage {
-    extraLarge
     large
-    medium
-    color
   }
-  bannerImage
   averageScore
-  meanScore
-  popularity
-  genres
-  season
-  seasonYear
-  startDate {
-    year
-    month
-    day
-  }
-  endDate {
-    year
-    month
-    day
-  }
-  episodes
-  chapters
-  volumes
-  duration
-  source
-  countryOfOrigin
-  isAdult
-  siteUrl
-  trailer {
-    id
-    site
-    thumbnail
-  }
-  studios {
-    nodes {
-      id
-      name
-    }
-  }
 `;
 
-export const MEDIA_LIST_QUERY = `
-  query (
-    $page: Int
-    $perPage: Int
-    $search: String
-    $type: MediaType
-    $genre: [String]
-    $season: MediaSeason
-    $seasonYear: Int
-    $format: [MediaFormat]
-    $status: MediaStatus
-    $sort: [MediaSort]
-  ) {
-    Page(page: $page, perPage: $perPage) {
-      pageInfo {
-        currentPage
-        hasNextPage
-        perPage
-      }
-      media(
-        search: $search
-        type: $type
-        genre_in: $genre
-        season: $season
-        seasonYear: $seasonYear
-        format_in: $format
-        status: $status
-        sort: $sort
-        isAdult: false
-      ) {
-        ${MEDIA_FIELDS}
-      }
-    }
+const HERO_FIELDS = `
+  id
+  type
+  title {
+    romaji
+    english
+    native
   }
+  coverImage {
+    large
+    extraLarge
+  }
+  averageScore
+  bannerImage
+  genres
+  description(asHtml: false)
 `;
 
 export const MEDIA_DETAIL_QUERY = `
   query ($id: Int) {
     Media(id: $id) {
-      ${MEDIA_FIELDS}
+      id
+      title {
+        romaji
+        english
+        native
+      }
+      type
+      format
+      status
+      description(asHtml: true)
+      coverImage {
+        extraLarge
+        large
+        medium
+        color
+      }
+      bannerImage
+      averageScore
+      genres
+      season
+      seasonYear
+      startDate {
+        year
+        month
+        day
+      }
+      episodes
+      chapters
+      volumes
+      duration
+      source
+      trailer {
+        id
+        site
+      }
+      studios {
+        nodes {
+          id
+          name
+        }
+      }
       nextAiringEpisode {
         episode
         airingAt
-        timeUntilAiring
       }
       externalLinks {
         id
         url
         site
-        color
       }
       characters(page: 1, perPage: 8, sort: [ROLE, RELEVANCE]) {
         edges {
@@ -202,9 +165,7 @@ export const MEDIA_DETAIL_QUERY = `
             }
             image {
               medium
-              large
             }
-            language: languageV2
           }
         }
       }
@@ -221,7 +182,6 @@ export const MEDIA_DETAIL_QUERY = `
             }
             coverImage {
               large
-              color
             }
             averageScore
           }
@@ -239,7 +199,6 @@ export const MEDIA_DETAIL_QUERY = `
             }
             coverImage {
               large
-              color
             }
             averageScore
           }
@@ -249,58 +208,34 @@ export const MEDIA_DETAIL_QUERY = `
   }
 `;
 
-export const GENRES_QUERY = `
-  query {
-    GenreCollection
-  }
-`;
-
-export async function fetchMediaList(
-  params: MediaListParams & { score?: string },
-  options: FetchCacheOptions = { cache: "no-store" },
-): Promise<MediaListResponse> {
-  const variables = {
-    page: params.page ?? 1,
-    perPage: params.perPage ?? 24,
-    search: params.search || undefined,
-    type: params.type,
-    genre: params.genre ? [params.genre] : undefined,
-    season: params.season,
-    seasonYear: params.seasonYear,
-    format: params.format ? [params.format] : undefined,
-    status: params.status,
-    sort: params.sort ? [params.sort] : ["POPULARITY_DESC"],
-  };
-
-  return anilistFetch<MediaListResponse>(MEDIA_LIST_QUERY, variables, options);
-}
-
 // Wrapped in React cache(): POST fetches aren't deduplicated automatically,
 // and both generateMetadata and the page request the same media.
 export const fetchMediaDetail = cache(async (id: number): Promise<MediaDetailResponse> => {
   const validId = parseEntityId(id);
   if (validId === null) return { Media: null };
-  return anilistFetch<MediaDetailResponse>(
-    MEDIA_DETAIL_QUERY,
-    { id: validId },
-    { revalidate: MEDIA_REVALIDATE },
-  );
+  return anilistFetch<MediaDetailResponse>(MEDIA_DETAIL_QUERY, { id: validId });
 });
 
-export async function fetchGenres(): Promise<GenresResponse> {
-  return anilistFetch<GenresResponse>(GENRES_QUERY, {}, { revalidate: STATIC_ENTITY_REVALIDATE });
+export interface HomeMedia extends MediaCardData {
+  coverImage: {
+    large: string | null;
+    extraLarge?: string | null;
+  };
+  bannerImage?: string | null;
+  genres?: string[];
+  description?: string | null;
 }
 
 export interface HomeSections {
   anime: {
-    trending: MediaListResponse["Page"]["media"];
-    season: MediaListResponse["Page"]["media"];
-    top: MediaListResponse["Page"]["media"];
+    trending: HomeMedia[];
+    season: HomeMedia[];
+    top: HomeMedia[];
   };
   manga: {
-    trending: MediaListResponse["Page"]["media"];
-    popular: MediaListResponse["Page"]["media"];
-    top: MediaListResponse["Page"]["media"];
+    trending: HomeMedia[];
+    popular: HomeMedia[];
+    top: HomeMedia[];
   };
 }
 
@@ -310,7 +245,7 @@ const HOME_SECTIONS_QUERY = `
   query ($perPage: Int, $season: MediaSeason, $seasonYear: Int) {
     animeTrending: Page(page: 1, perPage: $perPage) {
       media(type: ANIME, sort: [TRENDING_DESC], isAdult: false) {
-        ${MEDIA_FIELDS}
+        ${HERO_FIELDS}
       }
     }
     animeSeason: Page(page: 1, perPage: $perPage) {
@@ -321,27 +256,27 @@ const HOME_SECTIONS_QUERY = `
         sort: [POPULARITY_DESC]
         isAdult: false
       ) {
-        ${MEDIA_FIELDS}
+        ${CARD_FIELDS}
       }
     }
     animeTop: Page(page: 1, perPage: $perPage) {
       media(type: ANIME, sort: [SCORE_DESC], isAdult: false) {
-        ${MEDIA_FIELDS}
+        ${CARD_FIELDS}
       }
     }
     mangaTrending: Page(page: 1, perPage: $perPage) {
       media(type: MANGA, sort: [TRENDING_DESC], isAdult: false) {
-        ${MEDIA_FIELDS}
+        ${HERO_FIELDS}
       }
     }
     mangaPopular: Page(page: 1, perPage: $perPage) {
       media(type: MANGA, sort: [POPULARITY_DESC], isAdult: false) {
-        ${MEDIA_FIELDS}
+        ${CARD_FIELDS}
       }
     }
     mangaTop: Page(page: 1, perPage: $perPage) {
       media(type: MANGA, sort: [SCORE_DESC], isAdult: false) {
-        ${MEDIA_FIELDS}
+        ${CARD_FIELDS}
       }
     }
   }
@@ -352,19 +287,15 @@ export async function fetchHomeSections(): Promise<HomeSections> {
   const currentSeason = getCurrentSeason();
 
   const data = await anilistFetch<{
-    animeTrending: { media: MediaListResponse["Page"]["media"] };
-    animeSeason: { media: MediaListResponse["Page"]["media"] };
-    animeTop: { media: MediaListResponse["Page"]["media"] };
-    mangaTrending: { media: MediaListResponse["Page"]["media"] };
-    mangaPopular: { media: MediaListResponse["Page"]["media"] };
-    mangaTop: { media: MediaListResponse["Page"]["media"] };
-  }>(
-    HOME_SECTIONS_QUERY,
-    { perPage: HOME_PER_PAGE, season: currentSeason, seasonYear: year },
-    { revalidate: HOME_REVALIDATE },
-  );
+    animeTrending: { media: HomeMedia[] };
+    animeSeason: { media: HomeMedia[] };
+    animeTop: { media: HomeMedia[] };
+    mangaTrending: { media: HomeMedia[] };
+    mangaPopular: { media: HomeMedia[] };
+    mangaTop: { media: HomeMedia[] };
+  }>(HOME_SECTIONS_QUERY, { perPage: HOME_PER_PAGE, season: currentSeason, seasonYear: year });
 
-  const valid = (list: MediaListResponse["Page"]["media"] | undefined) =>
+  const valid = (list: HomeMedia[] | undefined) =>
     (list ?? []).filter((m) => isValidEntityId(m?.id));
 
   return {
@@ -389,93 +320,6 @@ export function getCurrentSeason(): MediaSeason {
   return "FALL";
 }
 
-export interface QuickSearchMedia {
-  id: number;
-  type: MediaType;
-  format: string | null;
-  title: { romaji: string | null; english: string | null; native: string | null };
-  coverImage: { medium: string | null; color: string | null };
-  startDate: { year: number | null };
-  averageScore: number | null;
-}
-
-export interface QuickSearchPerson {
-  id: number;
-  name: { full: string | null; native: string | null };
-  image: { medium: string | null } | null;
-  primaryOccupations?: string[] | null;
-}
-
-export interface QuickSearchResults {
-  media: QuickSearchMedia[];
-  characters: QuickSearchPerson[];
-  staff: QuickSearchPerson[];
-}
-
-const QUICK_SEARCH_QUERY = `
-  query ($search: String) {
-    media: Page(perPage: 8) {
-      media(search: $search, isAdult: false, sort: [SEARCH_MATCH, POPULARITY_DESC]) {
-        id
-        type
-        format
-        title {
-          romaji
-          english
-          native
-        }
-        coverImage {
-          medium
-          color
-        }
-        startDate {
-          year
-        }
-        averageScore
-      }
-    }
-    characters: Page(perPage: 3) {
-      characters(search: $search, sort: [SEARCH_MATCH, FAVOURITES_DESC]) {
-        id
-        name {
-          full
-          native
-        }
-        image {
-          medium
-        }
-      }
-    }
-    staff: Page(perPage: 3) {
-      staff(search: $search, sort: [SEARCH_MATCH, FAVOURITES_DESC]) {
-        id
-        name {
-          full
-          native
-        }
-        image {
-          medium
-        }
-        primaryOccupations
-      }
-    }
-  }
-`;
-
-export async function fetchQuickSearch(search: string): Promise<QuickSearchResults> {
-  // Never write user search terms to Next.js Data Cache; /api/search handles CDN caching
-  const data = await anilistFetch<{
-    media: { media: QuickSearchMedia[] };
-    characters: { characters: QuickSearchPerson[] };
-    staff: { staff: QuickSearchPerson[] };
-  }>(QUICK_SEARCH_QUERY, { search }, { cache: "no-store" });
-  return {
-    media: (data.media?.media ?? []).filter((m) => isValidEntityId(m?.id)),
-    characters: (data.characters?.characters ?? []).filter((c) => isValidEntityId(c?.id)),
-    staff: (data.staff?.staff ?? []).filter((p) => isValidEntityId(p?.id)),
-  };
-}
-
 export interface AiringScheduleItem {
   id: number;
   episode: number;
@@ -486,11 +330,8 @@ export interface AiringScheduleItem {
     format: string | null;
     episodes: number | null;
     isAdult: boolean | null;
-    popularity: number | null;
-    averageScore: number | null;
-    countryOfOrigin: string | null;
     title: { romaji: string | null; english: string | null; native: string | null };
-    coverImage: { large: string | null; medium: string | null; color: string | null };
+    coverImage: { large: string | null; color: string | null };
   };
 }
 
@@ -510,9 +351,6 @@ const AIRING_SCHEDULE_QUERY = `
           format
           episodes
           isAdult
-          popularity
-          averageScore
-          countryOfOrigin
           title {
             romaji
             english
@@ -520,7 +358,6 @@ const AIRING_SCHEDULE_QUERY = `
           }
           coverImage {
             large
-            medium
             color
           }
         }
@@ -537,7 +374,7 @@ export async function fetchAiringSchedule(from: number, to: number): Promise<Air
   for (let page = 1; page <= MAX_SCHEDULE_PAGES; page++) {
     const data = await anilistFetch<{
       Page: { pageInfo: { hasNextPage: boolean }; airingSchedules: AiringScheduleItem[] };
-    }>(AIRING_SCHEDULE_QUERY, { page, from, to }, { revalidate: SCHEDULE_REVALIDATE });
+    }>(AIRING_SCHEDULE_QUERY, { page, from, to });
     items.push(...data.Page.airingSchedules);
     if (!data.Page.pageInfo.hasNextPage) break;
   }
@@ -549,7 +386,6 @@ export async function fetchAiringSchedule(from: number, to: number): Promise<Air
 const MEDIA_THUMB_FIELDS = `
   id
   type
-  format
   title {
     romaji
     english
@@ -557,12 +393,8 @@ const MEDIA_THUMB_FIELDS = `
   }
   coverImage {
     large
-    color
   }
   averageScore
-  startDate {
-    year
-  }
 `;
 
 const CHARACTER_QUERY = `
@@ -672,25 +504,14 @@ const STAFF_QUERY = `
 export const fetchCharacter = cache(async (id: number): Promise<Character | null> => {
   const validId = parseEntityId(id);
   if (validId === null) return null;
-  return (
-    await anilistFetch<{ Character: Character | null }>(
-      CHARACTER_QUERY,
-      { id: validId },
-      { revalidate: STATIC_ENTITY_REVALIDATE },
-    )
-  ).Character;
+  return (await anilistFetch<{ Character: Character | null }>(CHARACTER_QUERY, { id: validId }))
+    .Character;
 });
 
 export const fetchStaff = cache(async (id: number): Promise<Staff | null> => {
   const validId = parseEntityId(id);
   if (validId === null) return null;
-  return (
-    await anilistFetch<{ Staff: Staff | null }>(
-      STAFF_QUERY,
-      { id: validId },
-      { revalidate: STATIC_ENTITY_REVALIDATE },
-    )
-  ).Staff;
+  return (await anilistFetch<{ Staff: Staff | null }>(STAFF_QUERY, { id: validId })).Staff;
 });
 
 /**

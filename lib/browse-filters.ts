@@ -8,6 +8,26 @@ import type {
 } from "./types";
 
 export const MEDIA_TYPES: MediaType[] = ["ANIME", "MANGA"];
+export const GENRES = [
+  "Action",
+  "Adventure",
+  "Comedy",
+  "Drama",
+  "Ecchi",
+  "Fantasy",
+  "Horror",
+  "Mahou Shoujo",
+  "Mecha",
+  "Music",
+  "Mystery",
+  "Psychological",
+  "Romance",
+  "Sci-Fi",
+  "Slice of Life",
+  "Sports",
+  "Supernatural",
+  "Thriller",
+] as const;
 export const SEASONS: MediaSeason[] = ["WINTER", "SPRING", "SUMMER", "FALL"];
 export const ANIME_FORMATS: MediaFormat[] = ["TV", "TV_SHORT", "MOVIE", "SPECIAL", "OVA", "ONA", "MUSIC"];
 export const MANGA_FORMATS: MediaFormat[] = ["MANGA", "NOVEL", "ONE_SHOT"];
@@ -99,14 +119,13 @@ export function parseBrowseParams(get: (key: string) => RawValue): {
   const year = Number.parseInt(first(get("year")) ?? "", 10);
   const page = Number.parseInt(first(get("page")) ?? "1", 10);
   const search = first(get("search"))?.trim().slice(0, 100);
-  const genre = first(get("genre"))?.slice(0, 50);
 
   return {
     page: Number.isFinite(page) && page > 0 ? Math.min(page, 500) : 1,
     filters: {
       search: search || undefined,
       type: asEnum(first(get("type")), MEDIA_TYPES),
-      genre: genre || undefined,
+      genre: asEnum(first(get("genre")), GENRES),
       sort: asEnum(first(get("sort")), SORTS),
       season: asEnum(first(get("season")), SEASONS),
       year: Number.isFinite(year) && year > 1900 && year < 2100 ? year : undefined,

@@ -75,7 +75,7 @@ export default function MyListView() {
               : "Saved on this device"}
           </p>
         </div>
-        <Link href={`/my-list/stats?type=${type}`} className={styles.secondaryBtn}>
+        <Link href={`/my-list/stats?type=${type}`} prefetch={false} className={styles.secondaryBtn}>
           View Stats
         </Link>
       </div>
@@ -189,7 +189,7 @@ export default function MyListView() {
               : "Try another tab or clear the filter."}
           </p>
           {items.length === 0 && (
-            <Link href={`/browse?type=${type}`} className={styles.primaryBtn}>
+            <Link href={`/browse?type=${type}`} prefetch={false} className={styles.primaryBtn}>
               Browse {type === "ANIME" ? "Anime" : "Manga"}
             </Link>
           )}

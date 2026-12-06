@@ -55,8 +55,7 @@ export interface Studio {
 export interface VoiceActor {
   id: number;
   name: { full: string | null };
-  image: { medium: string | null; large: string | null };
-  language: string | null;
+  image: { medium: string | null } | null;
 }
 
 export interface CharacterEdge {
@@ -75,7 +74,7 @@ export interface RelationEdge {
     id: number;
     type: MediaType;
     title: Title;
-    coverImage: CoverImage;
+    coverImage: Pick<CoverImage, "large">;
     averageScore: number | null;
   } | null;
 }
@@ -83,20 +82,17 @@ export interface RelationEdge {
 export interface Trailer {
   id: string | null;
   site: string | null;
-  thumbnail: string | null;
 }
 
 export interface NextAiringEpisode {
   episode: number;
   airingAt: number;
-  timeUntilAiring: number;
 }
 
 export interface ExternalLink {
   id: number;
   url: string;
   site: string;
-  color: string | null;
 }
 
 export interface RecommendationNode {
@@ -104,7 +100,7 @@ export interface RecommendationNode {
     id: number;
     type: MediaType;
     title: Title;
-    coverImage: CoverImage;
+    coverImage: Pick<CoverImage, "large">;
     averageScore: number | null;
   } | null;
 }
@@ -127,21 +123,15 @@ export interface Media {
   coverImage: CoverImage;
   bannerImage: string | null;
   averageScore: number | null;
-  meanScore: number | null;
-  popularity: number | null;
   genres: string[];
   season: MediaSeason | null;
   seasonYear: number | null;
   startDate: FuzzyDate;
-  endDate: FuzzyDate;
   episodes: number | null;
   chapters: number | null;
   volumes: number | null;
   duration: number | null;
   source: string | null;
-  countryOfOrigin: string | null;
-  isAdult: boolean | null;
-  siteUrl: string | null;
   studios: { nodes: Studio[] } | null;
   trailer: Trailer | null;
   nextAiringEpisode: NextAiringEpisode | null;
@@ -151,25 +141,8 @@ export interface Media {
   recommendations: { nodes: RecommendationNode[] } | null;
 }
 
-export interface PageInfo {
-  currentPage: number | null;
-  hasNextPage: boolean;
-  perPage: number | null;
-}
-
-export interface MediaListResponse {
-  Page: {
-    pageInfo: PageInfo;
-    media: Media[];
-  };
-}
-
 export interface MediaDetailResponse {
   Media: Media | null;
-}
-
-export interface GenresResponse {
-  GenreCollection: string[];
 }
 
 export interface MediaListParams {
@@ -233,11 +206,9 @@ export interface PersonName {
 export interface MediaThumb {
   id: number;
   type: MediaType;
-  format: MediaFormat | null;
   title: Title;
-  coverImage: Pick<CoverImage, "large" | "color">;
+  coverImage: Pick<CoverImage, "large">;
   averageScore: number | null;
-  startDate: { year: number | null };
 }
 
 export interface PersonRef {

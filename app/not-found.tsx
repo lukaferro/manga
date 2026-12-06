@@ -12,7 +12,7 @@ export default function NotFound() {
         <p className={styles.emptySubtitle}>
           This title, character or page doesn&apos;t exist — it may have been removed from AniList.
         </p>
-        <Link href="/browse" className={styles.button} style={{ marginTop: "1.25rem" }}>
+        <Link href="/browse" prefetch={false} className={styles.button} style={{ marginTop: "1.25rem" }}>
           Browse anime &amp; manga
         </Link>
       </div>

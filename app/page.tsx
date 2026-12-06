@@ -1,21 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import HeroCarousel from "@/components/HeroCarousel";
-import MediaCard from "@/components/MediaCard";
-import { fetchHomeSections, getCurrentSeason } from "@/lib/anilist";
-import type { Media } from "@/lib/types";
+import HeroCarousel, { type HeroItem } from "@/components/HeroCarousel";
+import MediaCard, { mediaTitle } from "@/components/MediaCard";
+import { fetchHomeSections, getCurrentSeason, type HomeMedia } from "@/lib/anilist";
+import { plainText } from "@/lib/text";
+import type { MediaCardData } from "@/lib/types";
 import styles from "./home.module.css";
 
 export const metadata: Metadata = {
   title: "Home | Manga & Anime",
 };
 
-// Regenerate at most every 6 hours to conserve Vercel ISR & Data Cache writes
+// Regenerate at most every 6 hours to conserve Vercel ISR writes
 export const revalidate = 21600;
 
 interface SectionProps {
   title: string;
-  media: Media[];
+  media: MediaCardData[];
   href: string;
 }
 
@@ -25,6 +26,17 @@ function browseHref(params: Record<string, string>): string {
     if (value) url.set(key, value);
   }
   return `/browse?${url.toString()}`;
+}
+
+function toHeroItem(media: HomeMedia): HeroItem {
+  return {
+    id: media.id,
+    title: mediaTitle(media),
+    image: media.bannerImage ?? media.coverImage.extraLarge ?? media.coverImage.large ?? null,
+    description: plainText(media.description, 300),
+    genres: (media.genres ?? []).slice(0, 3),
+    averageScore: media.averageScore,
+  };
 }
 
 function Row({ title, media, href }: SectionProps) {
@@ -66,13 +78,15 @@ export default async function HomePage() {
   const season = getCurrentSeason();
   const year = new Date().getFullYear();
 
-  const featured = [
+  const featured: HeroItem[] = [
     sections.anime.trending[0],
     sections.manga.trending[0],
     sections.anime.trending[1],
     sections.manga.trending[1],
     sections.anime.trending[2],
-  ].filter(Boolean) as Media[];
+  ]
+    .filter((m): m is HomeMedia => Boolean(m))
+    .map(toHeroItem);
 
   return (
     <main className="flex flex-1 flex-col">

@@ -3,24 +3,23 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { mediaTitle } from "@/components/MediaCard";
 import { mediaHref } from "@/lib/entity-id";
-import type { Media } from "@/lib/types";
 import styles from "./HeroCarousel.module.css";
 
+export interface HeroItem {
+  id: number;
+  title: string;
+  image: string | null;
+  description: string;
+  genres: string[];
+  averageScore: number | null;
+}
+
 interface HeroCarouselProps {
-  items: Media[];
+  items: HeroItem[];
 }
 
 const AUTOPLAY_MS = 6000;
-
-function stripHtml(html: string): string {
-  return html
-    .replace(/<[^>]*>/g, "")
-    .replace(/&amp;/g, "&")
-    .replace(/&#39;/g, "'")
-    .replace(/&quot;/g, '"');
-}
 
 export default function HeroCarousel({ items }: HeroCarouselProps) {
   const [index, setIndex] = useState(0);
@@ -57,14 +56,6 @@ export default function HeroCarousel({ items }: HeroCarouselProps) {
     >
       {items.map((media, i) => {
         const active = i === index;
-        const bg =
-          media.bannerImage ??
-          media.coverImage.extraLarge ??
-          media.coverImage.large ??
-          "";
-        const description = media.description ? stripHtml(media.description) : "";
-        const genres = media.genres.slice(0, 3);
-
         const href = mediaHref(media?.id);
 
         return (
@@ -73,9 +64,9 @@ export default function HeroCarousel({ items }: HeroCarouselProps) {
             className={`${styles.slide} ${active ? styles.active : ""}`}
             aria-hidden={!active}
           >
-            {bg ? (
+            {media.image ? (
               <Image
-                src={bg}
+                src={media.image}
                 alt=""
                 fill
                 priority={active && i === 0}
@@ -85,19 +76,19 @@ export default function HeroCarousel({ items }: HeroCarouselProps) {
             ) : null}
             <div className={styles.overlay} />
             <div className={styles.content}>
-              <h1 className={styles.title}>{mediaTitle(media)}</h1>
+              <h1 className={styles.title}>{media.title}</h1>
               <div className={styles.meta}>
                 {media.averageScore != null ? (
                   <span className={styles.score}>{media.averageScore}</span>
                 ) : null}
-                {genres.map((g) => (
+                {media.genres.map((g) => (
                   <span key={g} className={styles.genre}>
                     {g}
                   </span>
                 ))}
               </div>
-              {description ? (
-                <p className={styles.desc}>{description}</p>
+              {media.description ? (
+                <p className={styles.desc}>{media.description}</p>
               ) : null}
               {href ? (
                 <Link href={href} prefetch={false} className={styles.button}>

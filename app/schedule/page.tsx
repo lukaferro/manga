@@ -15,8 +15,8 @@ const BUCKET = 6 * HOUR;
 const DAY = 24 * HOUR;
 
 async function loadSchedule(): Promise<AiringScheduleItem[]> {
-  // Round to 6-hour buckets matching `revalidate` so Data Cache keys aren't churned
-  // every hour, and pad by a day on each side so every visitor's local "today" is covered.
+  // Round to 6-hour buckets matching `revalidate` and pad by a day on each side
+  // so every visitor's local "today" is covered.
   const now = Math.floor(Date.now() / 1000);
   const from = Math.floor(now / BUCKET) * BUCKET - DAY;
   const to = from + 9 * DAY;

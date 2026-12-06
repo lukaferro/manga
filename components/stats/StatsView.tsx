@@ -35,7 +35,7 @@ export default function StatsView() {
             {store?.kind === "local" ? "From the list saved on this device" : "From your AniList list"}
           </p>
         </div>
-        <Link href={`/my-list${isAnime ? "" : "?type=MANGA"}`} className={styles.secondaryBtn}>
+        <Link href={`/my-list${isAnime ? "" : "?type=MANGA"}`} prefetch={false} className={styles.secondaryBtn}>
           ← Back to My List
         </Link>
       </div>
@@ -64,7 +64,7 @@ export default function StatsView() {
       ) : stats.total === 0 ? (
         <div className={styles.empty}>
           <p>No {isAnime ? "anime" : "manga"} on your list yet.</p>
-          <Link href={`/browse?type=${type}`} className={styles.primaryBtn}>
+          <Link href={`/browse?type=${type}`} prefetch={false} className={styles.primaryBtn}>
             Find something to {isAnime ? "watch" : "read"}
           </Link>
         </div>

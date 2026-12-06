@@ -5,7 +5,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Modal from "@/components/Modal";
-import type { QuickSearchMedia, QuickSearchPerson, QuickSearchResults } from "@/lib/anilist";
+import {
+  fetchQuickSearch,
+  type QuickSearchMedia,
+  type QuickSearchPerson,
+} from "@/lib/anilist-client";
 import { characterHref, isValidEntityHref, mediaHref, staffHref } from "@/lib/entity-id";
 import styles from "./QuickSearch.module.css";
 
@@ -160,11 +164,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(trimmed)}`, {
-          signal: controller.signal,
-        });
-        if (!res.ok) throw new Error();
-        const data: QuickSearchResults = await res.json();
+        const data = await fetchQuickSearch(trimmed, controller.signal);
         setResults({
           query: trimmed,
           items: [

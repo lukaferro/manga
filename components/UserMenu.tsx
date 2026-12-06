@@ -55,7 +55,7 @@ export default function UserMenu() {
     );
   }
 
-  const avatarUrl = user.avatar?.medium || user.avatar?.large || "";
+  const avatarUrl = user.avatar?.medium || "";
 
   return (
     <div className={styles.container} ref={menuRef}>
@@ -92,6 +92,7 @@ export default function UserMenu() {
           <div className={styles.menuLinks}>
             <Link
               href="/my-list"
+              prefetch={false}
               role="menuitem"
               className={styles.menuItem}
               onClick={() => setIsOpen(false)}
@@ -114,6 +115,7 @@ export default function UserMenu() {
 
             <Link
               href="/my-list/stats"
+              prefetch={false}
               role="menuitem"
               className={styles.menuItem}
               onClick={() => setIsOpen(false)}

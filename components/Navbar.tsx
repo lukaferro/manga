@@ -35,7 +35,7 @@ export default function Navbar() {
   return (
     <header className={`${styles.header} ${solid ? styles.solid : ""}`}>
       <div className={styles.bg} style={{ opacity: progress }} aria-hidden="true" />
-      <Link href="/" className={styles.brand}>
+      <Link href="/" prefetch={false} className={styles.brand}>
         Manga&nbsp;&amp;&nbsp;Anime
       </Link>
       <nav className={styles.nav} aria-label="Main">
@@ -47,6 +47,7 @@ export default function Navbar() {
               <Link
                 key={link.href}
                 href={link.href}
+                prefetch={false}
                 className={`${styles.link} ${active ? styles.linkActive : ""}`}
                 aria-current={active ? "page" : undefined}
               >

@@ -1,3 +1,4 @@
+import { parseEntityId } from "./entity-id";
 import type {
   ListItem,
   ListMedia,
@@ -37,21 +38,61 @@ async function readJson<T>(res: Response): Promise<T> {
   return data as T;
 }
 
+const COLLECTION_CACHE_TTL_MS = 5 * 60 * 1000;
+const ENTRY_CACHE_TTL_MS = 5 * 60 * 1000;
+const collectionCache = new Map<MediaType, { at: number; promise: Promise<ListItem[]> }>();
+const entryCache = new Map<number, { at: number; promise: Promise<MediaListEntry | null> }>();
+
 export const anilistStore: ListStore = {
   kind: "anilist",
 
   async getEntry(mediaId) {
-    const res = await fetch(`/api/media-list?mediaId=${mediaId}`, { cache: "no-store" });
-    const data = await readJson<{ entry: MediaListEntry | null }>(res);
-    return data.entry;
+    const validId = parseEntityId(mediaId);
+    if (validId === null) return null;
+
+    const cached = entryCache.get(validId);
+    if (cached && Date.now() - cached.at < ENTRY_CACHE_TTL_MS) {
+      return cached.promise;
+    }
+
+    const promise = fetch(`/api/media-list?mediaId=${validId}`, { cache: "no-store" })
+      .then((res) => readJson<{ entry: MediaListEntry | null }>(res))
+      .then((data) => data.entry)
+      .catch((err) => {
+        entryCache.delete(validId);
+        throw err;
+      });
+
+    entryCache.set(validId, { at: Date.now(), promise });
+    return promise;
   },
 
   async getCollection(type) {
-    const res = await fetch(`/api/media-list/collection?type=${type}`, {
+    const cached = collectionCache.get(type);
+    if (cached && Date.now() - cached.at < COLLECTION_CACHE_TTL_MS) {
+      return cached.promise;
+    }
+
+    const promise = fetch(`/api/media-list/collection?type=${type}`, {
       cache: "no-store",
-    });
-    const data = await readJson<{ items: ListItem[] }>(res);
-    return data.items;
+    })
+      .then((res) => readJson<{ items: ListItem[] }>(res))
+      .then((data) => {
+        const now = Date.now();
+        for (const item of data.items) {
+          const { media: _media, ...entry } = item;
+          void _media;
+          entryCache.set(item.mediaId, { at: now, promise: Promise.resolve(entry) });
+        }
+        return data.items;
+      })
+      .catch((err) => {
+        collectionCache.delete(type);
+        throw err;
+      });
+
+    collectionCache.set(type, { at: Date.now(), promise });
+    return promise;
   },
 
   async save({ mediaId, status, score, progress }) {
@@ -61,6 +102,8 @@ export const anilistStore: ListStore = {
       body: JSON.stringify({ mediaId, status, score: score ?? 0, progress }),
     });
     const data = await readJson<{ entry: MediaListEntry }>(res);
+    collectionCache.clear();
+    entryCache.set(mediaId, { at: Date.now(), promise: Promise.resolve(data.entry) });
     return data.entry;
   },
 
@@ -71,6 +114,8 @@ export const anilistStore: ListStore = {
       body: JSON.stringify({ id: entry.id }),
     });
     await readJson(res);
+    collectionCache.clear();
+    entryCache.set(entry.mediaId, { at: Date.now(), promise: Promise.resolve(null) });
   },
 };
 
