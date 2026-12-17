@@ -55,6 +55,14 @@
   letter-spacing: 0.01em;
   color: #fff;
   text-shadow: 0 2px 18px rgba(0, 0, 0, 0.55);
+  /* Long titles (some AniList entries are enormous) must not overflow the
+     slide upward: clamp like .desc and the cards do. The full title is
+     available via the title attribute tooltip. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: break-word;
 }
 
 .meta {

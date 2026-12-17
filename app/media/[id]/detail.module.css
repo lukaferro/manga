@@ -230,6 +230,9 @@
   line-height: 1.15;
   letter-spacing: -0.02em;
   color: var(--foreground);
+  /* The full title stays visible here, but very long or unbroken tokens
+     must wrap instead of widening the column. */
+  overflow-wrap: break-word;
 }
 
 .subtitles {
@@ -242,12 +245,14 @@
   font-size: 1.125rem;
   font-weight: 600;
   color: var(--muted);
+  overflow-wrap: break-word;
 }
 
 .nativeTitle {
   font-size: 0.9375rem;
   color: var(--muted);
   opacity: 0.8;
+  overflow-wrap: break-word;
 }
 
 /* Airing & Status Alerts */

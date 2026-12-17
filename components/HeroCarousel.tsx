@@ -76,7 +76,9 @@ export default function HeroCarousel({ items }: HeroCarouselProps) {
             ) : null}
             <div className={styles.overlay} />
             <div className={styles.content}>
-              <h1 className={styles.title}>{media.title}</h1>
+              <h1 className={styles.title} title={media.title}>
+                {media.title}
+              </h1>
               <div className={styles.meta}>
                 {media.averageScore != null ? (
                   <span className={styles.score}>{media.averageScore}</span>
