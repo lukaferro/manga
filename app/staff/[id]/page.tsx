@@ -3,7 +3,12 @@ import { notFound } from "next/navigation";
 import MediaRoleItem from "@/components/people/MediaRoleItem";
 import PersonLayout, { formatFuzzyDate, type Fact } from "@/components/people/PersonLayout";
 import { AniListError, fetchStaff } from "@/lib/anilist";
-import { characterHref, isValidEntityId, parseEntityId } from "@/lib/entity-id";
+import {
+  characterHref,
+  isValidEntityId,
+  parseEntityId,
+  parsePlausibleEntityId,
+} from "@/lib/entity-id";
 import type { Staff } from "@/lib/types";
 import detail from "@/app/media/[id]/detail.module.css";
 import styles from "@/components/people/People.module.css";
@@ -12,15 +17,16 @@ interface StaffPageProps {
   params: Promise<{ id: string }>;
 }
 
-// Conservative 30-day ISR cache: staff profiles change rarely
-export const revalidate = 2592000;
+// Conservative 90-day ISR cache: staff profiles change very rarely,
+// and long revalidate windows keep Vercel ISR writes low
+export const revalidate = 7776000;
 
 export async function generateStaticParams(): Promise<{ id: string }[]> {
   return [];
 }
 
 async function loadStaff(rawId: string): Promise<Staff | null> {
-  const id = parseEntityId(rawId);
+  const id = parsePlausibleEntityId("staff", rawId);
   if (id === null) return null;
   try {
     return await fetchStaff(id);

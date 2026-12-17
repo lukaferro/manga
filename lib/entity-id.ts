@@ -23,6 +23,28 @@ export function isValidEntityId(raw: unknown): raw is number {
   return parseEntityId(raw) !== null;
 }
 
+/**
+ * Plausibility caps for entity IDs arriving in URLs. Real AniList maxima
+ * (checked Dec 2026) are ~221K for media and ~415K for characters/staff,
+ * so these caps leave years of growth headroom while rejecting scraper
+ * probes with impossible IDs before they reach AniList (saving function
+ * time, AniList rate limit and ISR writes).
+ */
+const PLAUSIBLE_MAX_ID = {
+  media: 1_000_000,
+  character: 2_000_000,
+  staff: 2_000_000,
+} as const;
+
+export type EntityKind = keyof typeof PLAUSIBLE_MAX_ID;
+
+/** Like `parseEntityId`, but also rejects IDs above the per-kind cap. */
+export function parsePlausibleEntityId(kind: EntityKind, raw: unknown): number | null {
+  const id = parseEntityId(raw);
+  if (id === null || id > PLAUSIBLE_MAX_ID[kind]) return null;
+  return id;
+}
+
 export function mediaHref(id: unknown): string | null {
   const valid = parseEntityId(id);
   return valid !== null ? `/media/${valid}` : null;

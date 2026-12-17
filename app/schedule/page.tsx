@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import ScheduleView from "@/components/schedule/ScheduleView";
 import { fetchAiringSchedule, type AiringScheduleItem } from "@/lib/anilist";
+import { toScheduleViewItems } from "@/lib/schedule";
 import styles from "../browse/browse.module.css";
 
 export const metadata: Metadata = {
@@ -31,7 +32,8 @@ export default async function SchedulePage() {
   return (
     <main className={styles.page}>
       <h1 className={styles.title}>Airing Schedule</h1>
-      <ScheduleView items={items} />
+      {/* Trim to the fields the client UI renders: smaller RSC payload */}
+      <ScheduleView items={toScheduleViewItems(items)} />
     </main>
   );
 }

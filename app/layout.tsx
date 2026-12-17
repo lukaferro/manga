@@ -11,7 +11,9 @@ import { Analytics } from "@vercel/analytics/next";
 const zenMaruGothic = Zen_Maru_Gothic({
   variable: "--font-sans",
   subsets: ["latin"],
-  weight: ["300", "400", "500", "700", "900"],
+  // 300 is not used anywhere in the CSS; dropping it removes ~120 @font-face
+  // rules (~90 KB of CSS) from every page load
+  weight: ["400", "500", "700", "900"],
 });
 
 const yujiMai = Yuji_Mai({

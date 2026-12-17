@@ -5,7 +5,9 @@ import {
   isValidEntityId,
   mediaHref,
   parseEntityId,
+  parsePlausibleEntityId,
   staffHref,
+  type EntityKind,
 } from "@/lib/entity-id";
 
 describe("parseEntityId", () => {
@@ -40,6 +42,29 @@ describe("parseEntityId", () => {
   ])("rejects %s", (_label, input) => {
     expect(parseEntityId(input)).toBeNull();
     expect(isValidEntityId(input)).toBe(false);
+  });
+});
+
+describe("parsePlausibleEntityId", () => {
+  it("accepts real-world IDs within the per-kind cap", () => {
+    // Real AniList maxima as of Dec 2026: media ~221K, characters/staff ~415K
+    expect(parsePlausibleEntityId("media", 221239)).toBe(221239);
+    expect(parsePlausibleEntityId("media", "1000000")).toBe(1000000);
+    expect(parsePlausibleEntityId("character", 414891)).toBe(414891);
+    expect(parsePlausibleEntityId("staff", "2000000")).toBe(2000000);
+  });
+
+  it.each<[string, EntityKind, unknown]>([
+    ["media above cap", "media", 1_000_001],
+    ["media far above cap", "media", 2_147_483_647],
+    ["character above cap", "character", 2_000_001],
+    ["staff above cap", "staff", 2_000_001],
+    ["malformed string", "media", "123abc"],
+    ["zero", "media", 0],
+    ["negative", "staff", -5],
+    ["null", "character", null],
+  ])("rejects %s", (_label, kind, input) => {
+    expect(parsePlausibleEntityId(kind, input)).toBeNull();
   });
 });
 

@@ -169,7 +169,7 @@ export const MEDIA_DETAIL_QUERY = `
           }
         }
       }
-      relations {
+      relations(page: 1, perPage: 12) {
         edges {
           relationType
           node {

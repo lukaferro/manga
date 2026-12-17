@@ -12,7 +12,13 @@ import {
   fetchMediaDetail,
   localizeAniListLinks,
 } from "@/lib/anilist";
-import { characterHref, isValidEntityId, parseEntityId, staffHref } from "@/lib/entity-id";
+import {
+  characterHref,
+  isValidEntityId,
+  parseEntityId,
+  parsePlausibleEntityId,
+  staffHref,
+} from "@/lib/entity-id";
 import { toListMedia } from "@/lib/list-store";
 import type { FuzzyDate, Media } from "@/lib/types";
 import styles from "./detail.module.css";
@@ -39,7 +45,7 @@ export async function generateStaticParams(): Promise<{ id: string }[]> {
  * Other failures are thrown so the error boundary shows them and no error page gets cached.
  */
 async function loadMedia(rawId: string): Promise<Media | null> {
-  const id = parseEntityId(rawId);
+  const id = parsePlausibleEntityId("media", rawId);
   if (id === null) return null;
   try {
     return (await fetchMediaDetail(id)).Media;

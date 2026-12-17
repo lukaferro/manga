@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import MediaRoleItem from "@/components/people/MediaRoleItem";
 import PersonLayout, { formatFuzzyDate, type Fact } from "@/components/people/PersonLayout";
 import { AniListError, fetchCharacter } from "@/lib/anilist";
-import { isValidEntityId, parseEntityId, staffHref } from "@/lib/entity-id";
+import { isValidEntityId, parseEntityId, parsePlausibleEntityId, staffHref } from "@/lib/entity-id";
 import type { Character } from "@/lib/types";
 import detail from "@/app/media/[id]/detail.module.css";
 import styles from "@/components/people/People.module.css";
@@ -12,15 +12,16 @@ interface CharacterPageProps {
   params: Promise<{ id: string }>;
 }
 
-// Conservative 30-day ISR cache: character biographies change rarely
-export const revalidate = 2592000;
+// Conservative 90-day ISR cache: character biographies change very rarely,
+// and long revalidate windows keep Vercel ISR writes low
+export const revalidate = 7776000;
 
 export async function generateStaticParams(): Promise<{ id: string }[]> {
   return [];
 }
 
 async function loadCharacter(rawId: string): Promise<Character | null> {
-  const id = parseEntityId(rawId);
+  const id = parsePlausibleEntityId("character", rawId);
   if (id === null) return null;
   try {
     return await fetchCharacter(id);

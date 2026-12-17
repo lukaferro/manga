@@ -1,7 +1,48 @@
+import type { AiringScheduleItem } from "./anilist";
+
 export interface DayBucket<T> {
   /** Local midnight of the day, in milliseconds */
   start: number;
   items: T[];
+}
+
+/**
+ * Client-safe schedule item: only the fields the schedule UI renders, with
+ * the title precomputed on the server. Keeps the RSC payload passed to
+ * <ScheduleView> small (the page ships up to 300 airing items).
+ */
+export interface ScheduleViewItem {
+  id: number;
+  episode: number;
+  airingAt: number;
+  media: {
+    id: number;
+    title: string;
+    coverLarge: string | null;
+    color: string | null;
+    episodes: number | null;
+    format: string | null;
+  };
+}
+
+export function toScheduleViewItems(items: AiringScheduleItem[]): ScheduleViewItem[] {
+  return items.map((item) => ({
+    id: item.id,
+    episode: item.episode,
+    airingAt: item.airingAt,
+    media: {
+      id: item.media.id,
+      title:
+        item.media.title.romaji ||
+        item.media.title.english ||
+        item.media.title.native ||
+        "Untitled",
+      coverLarge: item.media.coverImage.large,
+      color: item.media.coverImage.color,
+      episodes: item.media.episodes,
+      format: item.media.format,
+    },
+  }));
 }
 
 export function startOfLocalDay(ms: number): number {

@@ -5,10 +5,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { STATUS_CONFIG, statusLabel } from "@/lib/list-status";
 import { mediaHref } from "@/lib/entity-id";
-import { groupByLocalDay } from "@/lib/schedule";
+import { groupByLocalDay, type ScheduleViewItem } from "@/lib/schedule";
 import { formatShortCountdown, useNow } from "@/lib/time";
 import { useListCollection } from "@/lib/use-list";
-import type { AiringScheduleItem } from "@/lib/anilist";
 import type { MediaListStatus } from "@/lib/types";
 import styles from "./Schedule.module.css";
 
@@ -22,12 +21,7 @@ function dayLabel(start: number, index: number): string {
   return new Date(start).toLocaleDateString(LOCALE, { weekday: "long" });
 }
 
-function itemTitle(item: AiringScheduleItem): string {
-  const t = item.media.title;
-  return t.romaji || t.english || t.native || "Untitled";
-}
-
-export default function ScheduleView({ items }: { items: AiringScheduleItem[] }) {
+export default function ScheduleView({ items }: { items: ScheduleViewItem[] }) {
   const now = useNow(30_000);
   const [dayIndex, setDayIndex] = useState(0);
   const [onlyMine, setOnlyMine] = useState(false);
@@ -127,7 +121,7 @@ export default function ScheduleView({ items }: { items: AiringScheduleItem[] })
             if (!href) return null;
             const status = listStatus.get(item.media.id);
             const aired = item.airingAt <= now;
-            const cover = item.media.coverImage.large;
+            const cover = item.media.coverLarge;
             return (
               <Fragment key={item.id}>
                 {dayIndex === 0 && i === firstUpcoming && i > 0 && (
@@ -154,14 +148,14 @@ export default function ScheduleView({ items }: { items: AiringScheduleItem[] })
                   >
                     <span
                       className={styles.cover}
-                      style={{ backgroundColor: item.media.coverImage.color ?? undefined }}
+                      style={{ backgroundColor: item.media.color ?? undefined }}
                     >
                       {cover ? (
                         <Image src={cover} alt="" fill sizes="56px" className={styles.coverImg} />
                       ) : null}
                     </span>
                     <span className={styles.info}>
-                      <span className={styles.title}>{itemTitle(item)}</span>
+                      <span className={styles.title}>{item.media.title}</span>
                       <span className={styles.meta}>
                         Episode {item.episode}
                         {item.media.episodes ? ` of ${item.media.episodes}` : ""}
